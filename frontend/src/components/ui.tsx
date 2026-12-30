@@ -71,12 +71,16 @@ export function Load<T>({ query, children }: { query: { data?: T; error: Error |
   return <>{children(query.data)}</>;
 }
 
+const PAGE_ROWS = 100;
+
 export function Table<T>({ rows, columns, empty, caption }: {
   rows: T[];
   columns: { head: string; cell: (row: T) => React.ReactNode; right?: boolean }[];
   empty: string;
   caption: string;
 }) {
+  // Only the DOM is paged: every row is already loaded, so filtering still searches all of them.
+  const [shown, setShown] = useState(PAGE_ROWS);
   if (!rows.length) return <p className="py-6 text-center text-muted">{empty}</p>;
   return (
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
@@ -92,7 +96,7 @@ export function Table<T>({ rows, columns, empty, caption }: {
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, i) => (
+          {rows.slice(0, shown).map((row, i) => (
             <tr key={(row as { id?: string }).id ?? i} className="border-b border-line last:border-0">
               {columns.map((c) => (
                 <td key={c.head} className={`whitespace-nowrap px-3 py-2 ${c.right ? "text-right tabular-nums" : ""}`}>
@@ -103,6 +107,12 @@ export function Table<T>({ rows, columns, empty, caption }: {
           ))}
         </tbody>
       </table>
+      {rows.length > shown && (
+        <div className="flex items-center justify-center gap-3 pt-3 text-sm text-muted">
+          Showing {shown} of {rows.length}
+          <button type="button" className={ghost} onClick={() => setShown(shown + PAGE_ROWS)}>Show more</button>
+        </div>
+      )}
     </div>
   );
 }

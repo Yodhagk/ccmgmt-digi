@@ -7,7 +7,7 @@ from ..core.db import get_db
 from ..core.security import Principal, current_principal, require
 from ..models import Card, Loan, Payment
 from ..modules import payments
-from ..serializers import dump
+from ..serializers import dump, dump_rows
 from .common import calc
 
 router = APIRouter(tags=["payments"])
@@ -31,8 +31,8 @@ def pay_card(card_id: str, body: s.PaymentCreate, idempotency_key: str = Header(
 
 @router.get("/payments")
 def list_payments(p: Principal = Depends(current_principal), db: Session = Depends(get_db)):
-    rows = db.scalars(scoped(p, Payment, "payments:read").order_by(Payment.paid_on.desc(), Payment.created_at.desc()))
-    return [dump(x) for x in rows]
+    query = scoped(p, Payment, "payments:read").order_by(Payment.paid_on.desc(), Payment.created_at.desc())
+    return dump_rows(db, query, Payment)
 
 
 @router.post("/payments/{payment_id}/reverse")

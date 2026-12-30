@@ -11,7 +11,7 @@ from ..core.errors import DomainError, NotFound
 from ..core.security import Principal, current_principal, require
 from ..models import Customer, Loan, Payment
 from ..modules import loans
-from ..serializers import dump, to_json
+from ..serializers import dump, dump_rows, to_json
 from .common import calc
 
 router = APIRouter(tags=["loans"])
@@ -44,11 +44,11 @@ def get_loan(loan_id: str, p: Principal = Depends(current_principal), db: Sessio
     loans.assess_late_fees(db, loan, date.today())
     db.commit()
     customer = db.get(Customer, loan.customer_id)
-    history = db.scalars(select(Payment).where(Payment.loan_id == loan.id, Payment.org_id == p.org_id)
-                         .order_by(Payment.paid_on.desc(), Payment.created_at.desc()))
+    history = (select(Payment).where(Payment.loan_id == loan.id, Payment.org_id == p.org_id)
+               .order_by(Payment.paid_on.desc(), Payment.created_at.desc()))
     return {**dump(loan), "customer_name": customer.full_name, "kyc_status": customer.kyc_status,
             "schedule": [dump(r, "outstanding") for r in loans.schedule(db, loan)],
-            "payments": [dump(x) for x in history]}
+            "payments": dump_rows(db, history, Payment)}
 
 
 @router.post("/loans/{loan_id}/decision")

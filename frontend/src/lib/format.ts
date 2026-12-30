@@ -3,13 +3,14 @@ import { createContext, useContext } from "react";
 export function makeFormats(currency: string, locale: string) {
   const amount = new Intl.NumberFormat(locale, { style: "currency", currency });
   const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
   const symbol = amount.formatToParts(0).find(part => part.type === "currency")?.value ?? currency;
   return {
     currency, locale, symbol,
     money: (value: string | number | null | undefined) => value == null ? "—" : amount.format(Number(value)),
     short: (value: number) => compact.format(value),
-    day: (value: string | null | undefined) => value
-      ? new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString(locale, { dateStyle: "medium" }) : "—",
+    // One shared formatter: toLocaleDateString builds a new one on every call.
+    day: (value: string | null | undefined) => value ? date.format(new Date(`${value.slice(0, 10)}T00:00:00`)) : "—",
   };
 }
 

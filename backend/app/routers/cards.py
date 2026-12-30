@@ -9,7 +9,7 @@ from ..core.errors import NotFound
 from ..core.security import Principal, audit, current_principal, require
 from ..models import Card, CardProduct, CardStatement, CardTransaction
 from ..modules import cards
-from ..serializers import card_view, dump
+from ..serializers import card_view, dump, dump_rows
 
 router = APIRouter()
 TRANSACTION_LIMIT = 500
@@ -102,7 +102,7 @@ def statement_csv(statement_id: str, p: Principal = Depends(current_principal), 
 @router.get("/transactions", tags=["cards"])
 def list_transactions(p: Principal = Depends(current_principal), db: Session = Depends(get_db)):
     last4 = dict(db.execute(scoped(p, Card, "cards:read").with_only_columns(Card.id, Card.last4)).all())
-    rows = db.scalars(select(CardTransaction)
-                      .where(CardTransaction.org_id == p.org_id, CardTransaction.card_id.in_(last4))
-                      .order_by(CardTransaction.txn_date.desc()).limit(TRANSACTION_LIMIT))
-    return [{**dump(t), "last4": last4[t.card_id]} for t in rows]
+    query = (select(CardTransaction)
+             .where(CardTransaction.org_id == p.org_id, CardTransaction.card_id.in_(last4))
+             .order_by(CardTransaction.txn_date.desc()).limit(TRANSACTION_LIMIT))
+    return [{**t, "last4": last4[t["card_id"]]} for t in dump_rows(db, query, CardTransaction)]

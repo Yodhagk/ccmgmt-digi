@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..core.errors import DomainError
@@ -30,15 +30,29 @@ def schedule(db: Session, loan: Loan) -> list[Installment]:
                            .order_by(Installment.number)))
 
 
-def schedules(db: Session, loan_list: list[Loan]) -> dict[str, list[Installment]]:
-    """Every loan's schedule in one query, each ordered by installment number."""
+def pending_installments(db: Session, loan_list: list[Loan], as_of: date) -> dict[str, list[Installment]]:
+    """For each loan, in one query and ordered by number, only the unpaid rows a summary can act on:
+    those due by `as_of`, any carrying an unpaid late fee, and the next one.
+
+    A home loan has hundreds of rows; loading them all made the dashboard's memory grow with tenure.
+    """
     result: dict[str, list[Installment]] = {}
-    if loan_list:
-        rows = db.scalars(select(Installment).where(Installment.org_id == loan_list[0].org_id,
-                                                    Installment.loan_id.in_([x.id for x in loan_list]))
-                          .order_by(Installment.loan_id, Installment.number))
-        for row in rows:
-            result.setdefault(row.loan_id, []).append(row)
+    if not loan_list:
+        return result
+    unpaid = (Installment.principal_due + Installment.interest_due + Installment.penalty_due
+              > Installment.principal_paid + Installment.interest_paid + Installment.penalty_paid)
+    scope = (Installment.org_id == loan_list[0].org_id, Installment.loan_id.in_([x.id for x in loan_list]), unpaid)
+    upcoming = (select(Installment.loan_id, func.min(Installment.number).label("number"))
+                .where(*scope).group_by(Installment.loan_id).subquery())
+    rows = db.scalars(select(Installment)
+                      .outerjoin(upcoming, and_(upcoming.c.loan_id == Installment.loan_id,
+                                                upcoming.c.number == Installment.number))
+                      .where(*scope, or_(Installment.due_date <= as_of,
+                                         Installment.penalty_due > Installment.penalty_paid,
+                                         upcoming.c.number.is_not(None)))
+                      .order_by(Installment.loan_id, Installment.number))
+    for row in rows:
+        result.setdefault(row.loan_id, []).append(row)
     return result
 
 
