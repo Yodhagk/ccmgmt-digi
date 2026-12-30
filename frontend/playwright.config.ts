@@ -15,7 +15,7 @@ export default defineConfig({
     {
       command: `"${python}" -m alembic upgrade head && "${python}" -m app.seed && "${python}" -m uvicorn app.main:app --port 8100`,
       cwd: backend,
-      env: { FINEDGE_DATABASE_URL: `sqlite:///./${database}` },
+      env: { FINEDGE_ENV: "test", FINEDGE_TEST_MAIL_DIR: path.resolve(__dirname, "test-results/mail"), FINEDGE_DATABASE_URL: `sqlite:///./${database}` },
       url: "http://127.0.0.1:8100/health",
       timeout: 120_000,
     },

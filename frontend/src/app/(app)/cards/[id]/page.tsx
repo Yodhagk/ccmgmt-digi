@@ -4,9 +4,10 @@ import { useParams } from "next/navigation";
 import { PaymentForm } from "@/components/forms";
 import { Badge, Form, ghost, Load, Modal, options, Page, Panel, Stat, Table } from "@/components/ui";
 import { api, useApi, useMe, useWrite } from "@/lib/api";
-import { day, money, today, words } from "@/lib/format";
+import { useFormats, today, words } from "@/lib/format";
 
 export default function CardDetail() {
+  const { money, day, locale } = useFormats();
   const { id } = useParams<{ id: string }>();
   const me = useMe();
   const query = useApi(`/cards/${id}`);

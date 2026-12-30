@@ -4,9 +4,10 @@ import { useParams } from "next/navigation";
 import { PaymentForm } from "@/components/forms";
 import { Badge, Form, Load, Modal, Page, Panel, Stat, Table } from "@/components/ui";
 import { api, useApi, useMe, useWrite } from "@/lib/api";
-import { day, money, today, words } from "@/lib/format";
+import { useFormats, today, words } from "@/lib/format";
 
 function Quote({ id }: { id: string }) {
+  const { money, day, locale } = useFormats();
   const query = useApi(`/loans/${id}/foreclosure-quote`);
   return (
     <Load query={query}>
@@ -23,6 +24,7 @@ function Quote({ id }: { id: string }) {
 }
 
 export default function LoanDetail() {
+  const { money, day, locale } = useFormats();
   const { id } = useParams<{ id: string }>();
   const me = useMe();
   const query = useApi(`/loans/${id}`);

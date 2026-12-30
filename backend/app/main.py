@@ -1,4 +1,7 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -9,13 +12,26 @@ from .api import router
 from .core.config import get_settings
 from .core.db import engine
 from .core.errors import DomainError
+from .core.migrations import require_current_schema
 
-app = FastAPI(title="AINexusOps FinEdge API", version="0.1.0")
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    require_current_schema(engine)
+    yield
+
+
+app = FastAPI(title="AINexusOps FinEdge API", version="0.1.0", lifespan=lifespan)
 app.include_router(router)
 
 if get_settings().cors_origins:
     app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins, allow_credentials=True,
                        allow_methods=["*"], allow_headers=["*"])
+
+
+@app.exception_handler(RequestValidationError)
+def validation_error(_: Request, exc: RequestValidationError):
+    # Pydantic's input/ctx may contain an entire submitted form, including credentials.
+    return JSONResponse({"detail": [{"loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]}, status_code=422)
 
 
 @app.exception_handler(DomainError)

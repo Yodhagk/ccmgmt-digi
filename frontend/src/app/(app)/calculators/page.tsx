@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Bars } from "@/components/charts";
 import { button, Form, ghost, options, Page, Panel, Stat, Table } from "@/components/ui";
 import { api } from "@/lib/api";
-import { money, words } from "@/lib/format";
+import { useFormats, words } from "@/lib/format";
 
 const loanFields = [
   { name: "principal", label: "Amount (₹)", type: "number" as const, value: "1000000" },
@@ -13,6 +13,7 @@ const loanFields = [
 ];
 
 function Emi() {
+  const { money, day, locale } = useFormats();
   const [scenarios, setScenarios] = useState<any[]>([]);
   const latest = scenarios.at(-1);
   return (
@@ -71,6 +72,7 @@ function Emi() {
 }
 
 function Prepayment() {
+  const { money, day, locale } = useFormats();
   const [result, setResult] = useState<any>(null);
   return (
     <>
@@ -93,6 +95,7 @@ function Prepayment() {
 }
 
 function Eligibility() {
+  const { money, day, locale } = useFormats();
   const [result, setResult] = useState<any>(null);
   return (
     <>
@@ -123,6 +126,7 @@ function Eligibility() {
 const TOOLS = { "EMI and comparison": Emi, "Prepayment savings": Prepayment, Eligibility };
 
 export default function Calculators() {
+  const { money, day, locale } = useFormats();
   const [tool, setTool] = useState<keyof typeof TOOLS>("EMI and comparison");
   const Tool = TOOLS[tool];
   return (

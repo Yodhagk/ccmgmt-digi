@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { Load, Page, Panel, Table } from "@/components/ui";
 import { useApi } from "@/lib/api";
-import { day, money, words } from "@/lib/format";
+import { useFormats, words } from "@/lib/format";
 
 export default function Transactions() {
+  const { money, day, locale } = useFormats();
   const query = useApi<any[]>("/transactions");
   const [search, setSearch] = useState("");
   return (

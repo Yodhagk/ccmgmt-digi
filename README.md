@@ -6,6 +6,24 @@ Card and loan management: a FastAPI modular monolith with a Next.js front end.
 no bank or payment provider, and has had no security or compliance review. See
 [docs/TRACKER.md](docs/TRACKER.md) for what is and is not built.
 
+## Registration and currency settings
+
+Configure STARTTLS email delivery before accepting registrations. For local runs use backend/.env
+(see backend/.env.example), or set the same variables in the root .env for Compose.
+Set FINEDGE_SMTP_HOST, FINEDGE_SMTP_PORT (default 587), FINEDGE_MAIL_FROM and, for authenticated
+SMTP, FINEDGE_SMTP_USER and FINEDGE_SMTP_PASSWORD. Use a private random FINEDGE_JWT_SECRET
+shared by all replicas. Keep credentials outside version control. Restart the API after changes.
+
+New registrations and the first sign-in for unverified existing or provisioned users require
+a six-digit email code. If email delivery fails, registration rolls back. Sign in with the
+original email and password to resume a pending verification. Fresh synthetic demo fixtures
+are preverified. Playwright uses a separate test-only mailbox. It never sends external mail.
+
+Choose the currency when registering. Staff and portal customers inherit the workspace currency.
+Browser language suggests a database locale match. Existing ledgers remain INR. The catalog
+contains 32 two-decimal currencies. No exchange rates, automatic conversions, jurisdictional
+tax calculations or compliance determinations are inferred from a currency selection.
+
 ## Run locally (no Docker)
 
 Needs Python 3.10+ and Node 20.10+. PowerShell, from the repository root:

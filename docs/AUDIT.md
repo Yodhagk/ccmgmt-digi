@@ -41,29 +41,35 @@ Evidence: the API schema and responses to every read endpoint and calculator, fo
 data, were identical before and after. Writes are covered by the test suite, not by that comparison. A new
 test fails if list or summary query counts grow with the number of accounts.
 
+## Payment races, fixed afterwards (behavior changed)
+
+| Problem | Change |
+| --- | --- |
+| Two simultaneous payments on different accounts could share one bank reference | Unique index on organization, method and reference for recorded payments |
+| A simultaneous retry with the same idempotency key got an error | The loser rolls back and returns the original payment |
+
+`tests/test_payment_races.py` reproduces both and failed before the fix. It runs on SQLite; PostgreSQL is
+untested.
+
 ## Open problems (each changes behavior, so not done here)
 
 Ordered by importance.
 
-1. **Duplicate bank reference is checked only in code.** Two simultaneous payments on different accounts
-   can both use one reference. Fix: unique index on (org, method, reference) for recorded payments.
-2. **Simultaneous requests with the same idempotency key** give the second a 409, not the original payment.
-   Fix: catch the unique violation and return the stored row.
-3. **Reading a loan writes late fees.** GETs take write locks and cannot use a replica. Fix: scheduled job.
-4. **Lists are unbounded or silently capped** (500 transactions, 200 audit rows). Fix: cursor pagination and
+1. **Reading a loan writes late fees.** GETs take write locks and cannot use a replica. Fix: scheduled job.
+2. **Lists are unbounded or silently capped** (500 transactions, 200 audit rows). Fix: cursor pagination and
    search in API and UI together.
-5. **Very large tenants:** ID lists in `IN (...)` hit database parameter limits (tens of thousands).
+3. **Very large tenants:** ID lists in `IN (...)` hit database parameter limits (tens of thousands).
    Fix: join on the scoped query, with an explicit sort tie-breaker.
-6. **Card detail returns the full history.** Fix: paginate its transactions and statements.
-7. **Statuses, kinds and roles are bare strings.** A typo is found only at run time. Fix: enums plus
+4. **Card detail returns the full history.** Fix: paginate its transactions and statements.
+5. **Statuses, kinds and roles are bare strings.** A typo is found only at run time. Fix: enums plus
    database check constraints.
-8. **Frontend data is typed `any`**, so an API change does not fail the build. Fix: add response models in
+6. **Frontend data is typed `any`**, so an API change does not fail the build. Fix: add response models in
    FastAPI and generate TypeScript types from the schema.
-9. **Option lists are duplicated** between `schemas.py` and the pages (loan types, roles, categories,
+7. **Option lists are duplicated** between `schemas.py` and the pages (loan types, roles, categories,
    payment methods). Fix: generate them from the same schema.
-10. **Sign-in limiter is per process.** Fix: Redis before running more than one API instance.
+8. **Sign-in limiter is per process.** Fix: Redis before running more than one API instance.
 
 ## Refactoring strategy
 
-Do items 1 and 2 first (money correctness), then 8 and 9 (safer changes afterwards), then 4 and 6, then 3.
+Do items 6 and 7 first (safer changes afterwards), then 2 and 4, then 1.
 Before each, record current responses, make one change, and compare. Keep the modular monolith.

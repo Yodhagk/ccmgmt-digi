@@ -4,9 +4,10 @@ import { useState } from "react";
 import { Trend } from "@/components/charts";
 import { Form, Page, Panel, Table } from "@/components/ui";
 import { api, useApi, useMe } from "@/lib/api";
-import { day, money, words } from "@/lib/format";
+import { useFormats, words } from "@/lib/format";
 
 export default function Debt() {
+  const { money, day, locale } = useFormats();
   const me = useMe();
   const staff = me.can("loans:read");
   const customers = useApi<any[]>("/customers", staff);

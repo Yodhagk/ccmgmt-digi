@@ -15,6 +15,11 @@ services:
     build: ./backend
     environment:
       FINEDGE_ENV: development
+      FINEDGE_SMTP_HOST: ${FINEDGE_SMTP_HOST:-}
+      FINEDGE_SMTP_PORT: ${FINEDGE_SMTP_PORT:-587}
+      FINEDGE_SMTP_USER: ${FINEDGE_SMTP_USER:-}
+      FINEDGE_SMTP_PASSWORD: ${FINEDGE_SMTP_PASSWORD:-}
+      FINEDGE_MAIL_FROM: ${FINEDGE_MAIL_FROM:-}
       FINEDGE_DATABASE_URL: postgresql+psycopg://finedge:${POSTGRES_PASSWORD}@db:5432/finedge
       FINEDGE_JWT_SECRET: ${FINEDGE_JWT_SECRET:?set FINEDGE_JWT_SECRET in .env}
     depends_on:

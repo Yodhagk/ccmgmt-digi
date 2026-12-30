@@ -4,9 +4,10 @@ import Link from "next/link";
 import { Bars } from "@/components/charts";
 import { Load, Page, Panel, Stat, Table } from "@/components/ui";
 import { useApi } from "@/lib/api";
-import { day, money, words } from "@/lib/format";
+import { useFormats, words } from "@/lib/format";
 
 export default function Overview() {
+  const { money, day, locale } = useFormats();
   const query = useApi("/dashboard");
   return (
     <Page title="Overview">

@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { words } from "@/lib/format";
+import { useFormats, words } from "@/lib/format";
 
 export const button =
   "inline-flex min-h-10 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink transition hover:brightness-110 disabled:opacity-50";
@@ -127,6 +127,8 @@ export function Form({ fields, submit, onSubmit, reset = true }: {
 }) {
   const id = useId();
   const [failure, setFailure] = useState("");
+  const { symbol } = useFormats();
+  fields = fields.map(field => ({ ...field, label: field.label.replace("₹", symbol) }));
   const schema = z.object(
     Object.fromEntries(fields.map((f) => [f.name, f.optional ? z.string() : z.string().trim().min(1, `${f.label} is required`)])),
   );

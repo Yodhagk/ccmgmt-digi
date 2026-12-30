@@ -9,8 +9,10 @@ import json
 from datetime import date
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
+from sqlalchemy.orm.exc import StaleDataError
 
 from ..core.errors import DomainError
 from ..core.security import Principal, audit
@@ -19,19 +21,51 @@ from ..models import Card, JournalEntry, Loan, Payment
 from . import cards, ledger, loans
 
 
+def _digest(data: dict, target_id: str) -> str:
+    return hashlib.sha256(json.dumps({**data, "target": target_id}, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def _replay(db: Session, org_id: str, key: str, digest: str) -> Payment | None:
+    existing = db.scalar(select(Payment).where(Payment.org_id == org_id, Payment.idempotency_key == key))
+    if existing and existing.request_hash != digest:
+        raise DomainError("Idempotency key was already used for a different payment", 409)
+    return existing
+
+
+def _refuse_used_reference(db: Session, org_id: str, data: dict) -> None:
+    if db.scalar(select(Payment.id).where(
+            Payment.org_id == org_id, Payment.method == data["method"],
+            Payment.reference == data["reference"], Payment.status == "recorded")):
+        raise DomainError("A payment with this method and reference is already recorded", 409)
+
+
+def record_and_commit(db: Session, principal: Principal, target: Loan | Card, data: dict, key: str) -> Payment:
+    """`record` in its own transaction, giving the right answer when an identical or clashing request wins.
+
+    The checks in `record` cannot see a request that has not committed yet; the database rejects the
+    loser's write, and this turns that rejection into the replayed payment or a clear refusal.
+    """
+    org_id, digest = principal.org_id, _digest(data, target.id)
+    try:
+        payment = record(db, principal, target, data, key)
+        db.commit()
+        return payment
+    except (IntegrityError, StaleDataError):
+        db.rollback()
+        winner = _replay(db, org_id, key, digest)
+        if winner:
+            return winner
+        _refuse_used_reference(db, org_id, data)
+        raise
+
+
 def record(db: Session, principal: Principal, target: Loan | Card, data: dict, key: str) -> Payment:
     """Idempotent: replaying a key returns the original payment; reusing it for other data fails."""
-    digest = hashlib.sha256(json.dumps({**data, "target": target.id}, sort_keys=True, default=str).encode()).hexdigest()
-    existing = db.scalar(select(Payment).where(Payment.org_id == principal.org_id, Payment.idempotency_key == key))
+    digest = _digest(data, target.id)
+    existing = _replay(db, principal.org_id, key, digest)
     if existing:
-        if existing.request_hash != digest:
-            raise DomainError("Idempotency key was already used for a different payment", 409)
         return existing
-    duplicate = db.scalar(select(Payment.id).where(
-        Payment.org_id == principal.org_id, Payment.method == data["method"],
-        Payment.reference == data["reference"], Payment.status == "recorded"))
-    if duplicate:
-        raise DomainError("A payment with this method and reference is already recorded", 409)
+    _refuse_used_reference(db, principal.org_id, data)
 
     amount, paid_on = engine.money(data["amount"]), data["paid_on"]
     if paid_on > date.today():

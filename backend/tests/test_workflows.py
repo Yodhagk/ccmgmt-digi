@@ -186,7 +186,7 @@ def test_paying_in_full_keeps_grace_and_reversal_restores_balance(org):
     second = admin.post(f"/cards/{card_id}/statements")
     assert (second["interest"], second["fees"], second["closing_balance"]) == ("0.00", "0.00", "0.00")
     csv = admin.get(f"/statements/{second['id']}/csv")
-    assert "payment" in csv and "10000.00" in csv
+    assert "payment" in csv and "10000.00" in csv and ",INR" in csv
     org["finance"].post(f"/payments/{payment['id']}/reverse", {"reason": "cheque bounced"})
     assert admin.get(f"/cards/{card_id}")["balance"] == "10000.00"
     assert balances(org)["card_receivable"] == D("10000.00")
@@ -219,3 +219,11 @@ def test_on_time_payment_entered_late_carries_no_late_fee(org):
     org["finance"].pay(f"/loans/{loan['id']}/payments", loan["emi"], due)
     row = org["admin"].get(f"/loans/{loan['id']}")["schedule"][0]
     assert (row["penalty_due"], row["outstanding"]) == ("0.00", "0.00")
+
+
+def test_a_reversed_payments_reference_can_be_recorded_again(org):
+    loan = make_loan(org, months_ago=1)
+    path = f"/loans/{loan['id']}/payments"
+    first = org["finance"].pay(path, "100", today(), reference="UTR-REUSE")
+    org["finance"].post(f"/payments/{first['id']}/reverse", {"reason": "wrong account"})
+    org["finance"].pay(path, "100", today(), reference="UTR-REUSE")

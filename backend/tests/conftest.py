@@ -20,7 +20,9 @@ PASSWORD = "Str0ng-password"
 
 
 @pytest.fixture
-def client():
+def client(monkeypatch):
+    # Tests build the schema from the models and override get_db, so there are no migrations to check.
+    monkeypatch.setattr("app.main.require_current_schema", lambda _: None)
     database = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     Base.metadata.create_all(database)
     factory = sessionmaker(database, expire_on_commit=False)
@@ -29,9 +31,15 @@ def client():
         with factory() as session:
             yield session
 
+    from app.models import CurrencyRule
+    with factory.begin() as db:
+        db.add_all([CurrencyRule(code="INR", locale="en-IN"), CurrencyRule(code="USD", locale="en-US")])
+    mailbox = {}
+    monkeypatch.setattr("app.modules.verification.deliver", lambda email, code, key: mailbox.update({key: code}))
     app.dependency_overrides[get_db] = override
     security._failures.clear()
     with TestClient(app) as test_client:
+        test_client.mailbox = mailbox
         test_client.session_factory = factory
         yield test_client
     app.dependency_overrides.clear()
@@ -67,10 +75,17 @@ class Api:
         return self.post(path, body, expect=expect, headers={"Idempotency-Key": key})
 
 
-def sign_in(client, email):
-    response = client.post("/api/v1/auth/login", json={"email": email, "password": PASSWORD})
+def verified(client, response):
+    if "challenge" in response.json():
+        key = response.json()["challenge"]
+        response = client.post("/api/v1/auth/verify", json={"challenge": key, "code": client.mailbox[key]})
     client.cookies.clear()
     return Api(client, response.json()["access_token"])
+
+
+def sign_in(client, email):
+    response = client.post("/api/v1/auth/login", json={"email": email, "password": PASSWORD})
+    return verified(client, response)
 
 
 def make_org(client, slug="acme"):
@@ -78,8 +93,7 @@ def make_org(client, slug="acme"):
         "organization_name": slug, "full_name": "Admin User", "email": f"admin@{slug}.example",
         "password": PASSWORD})
     assert response.status_code == 201, response.text
-    client.cookies.clear()
-    return Api(client, response.json()["access_token"])
+    return verified(client, response)
 
 
 @pytest.fixture

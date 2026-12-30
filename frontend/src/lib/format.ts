@@ -1,11 +1,25 @@
-const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
-const compact = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 });
+import { createContext, useContext } from "react";
 
-/** Display only: all arithmetic happens server-side in decimals. */
-export const money = (value: string | number | null | undefined) => (value == null ? "—" : inr.format(Number(value)));
-export const short = (value: number) => compact.format(value);
-export const day = (value: string | null | undefined) =>
-  value ? new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString("en-IN", { dateStyle: "medium" }) : "—";
+export function makeFormats(currency: string, locale: string) {
+  const amount = new Intl.NumberFormat(locale, { style: "currency", currency });
+  const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
+  const symbol = amount.formatToParts(0).find(part => part.type === "currency")?.value ?? currency;
+  return {
+    currency, locale, symbol,
+    money: (value: string | number | null | undefined) => value == null ? "—" : amount.format(Number(value)),
+    short: (value: number) => compact.format(value),
+    day: (value: string | null | undefined) => value
+      ? new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString(locale, { dateStyle: "medium" }) : "—",
+  };
+}
+
+export const Formats = createContext<ReturnType<typeof makeFormats> | null>(null);
+export function useFormats() {
+  const formats = useContext(Formats);
+  if (!formats) throw new Error("A verified workspace is required");
+  return formats;
+}
+
 export const words = (value: string) => value.replace(/[_.]/g, " ").replace(/^./, (c) => c.toUpperCase());
 export const today = () => {
   const now = new Date();

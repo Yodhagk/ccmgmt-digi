@@ -2,9 +2,10 @@
 
 import { Form, Load, Modal, options, Page, Panel, Table } from "@/components/ui";
 import { api, useApi, useMe, useWrite } from "@/lib/api";
-import { money, words } from "@/lib/format";
+import { useFormats, words } from "@/lib/format";
 
 export default function Admin() {
+  const { money, day, locale } = useFormats();
   const me = useMe();
   const users = useApi<any[]>("/users", me.can("users:write"));
   const ledger = useApi<any[]>("/ledger/trial-balance", me.can("reports:read"));
@@ -21,6 +22,7 @@ export default function Admin() {
                 submit="Add user"
                 fields={[
                   { name: "full_name", label: "Full name" },
+                  { name: "employee_id", label: "Employee ID (auto-assigned if blank)", optional: true },
                   { name: "email", label: "Email", type: "email" },
                   { name: "password", label: "Temporary password, 10+ characters", type: "password" },
                   { name: "role", label: "Role", type: "select", options: options("loan_officer", "credit_analyst", "finance_manager", "risk_officer", "collection_officer", "support_executive", "auditor", "read_only", "bank_admin", "org_admin") },
@@ -37,10 +39,12 @@ export default function Admin() {
     >
       {me.can("users:write") && (
         <Panel title="Users">
+          <p className="mb-3 break-all text-sm text-muted">{me.data?.workspace_name} · Workspace ID {me.data?.workspace_id}</p>
           <Load query={users}>
             {(rows) => (
               <Table caption="Users" rows={rows} empty="No users." columns={[
                 { head: "Name", cell: (u) => u.full_name },
+                { head: "Employee ID", cell: (u) => u.employee_id ?? "—" },
                 { head: "Email", cell: (u) => u.email },
                 { head: "Role", cell: (u) => words(u.role) },
               ]} />
@@ -67,7 +71,7 @@ export default function Admin() {
           <Load query={audit}>
             {(rows) => (
               <Table caption="Audit log" rows={rows} empty="Nothing recorded yet." columns={[
-                { head: "When", cell: (r) => new Date(r.created_at + (/[Z+]/.test(r.created_at) ? "" : "Z")).toLocaleString("en-IN") },
+                { head: "When", cell: (r) => new Date(r.created_at + (/[Z+]/.test(r.created_at) ? "" : "Z")).toLocaleString(locale) },
                 { head: "Who", cell: (r) => r.actor_email },
                 { head: "Action", cell: (r) => words(r.action) },
                 { head: "Detail", cell: (r) => Object.entries(r.detail).map(([k, v]) => `${k}: ${v}`).join(", ") },

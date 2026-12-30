@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import JSON, Date, ForeignKey, Index, String, UniqueConstraint, event
+from sqlalchemy import JSON, Date, ForeignKey, Index, String, UniqueConstraint, event, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .core.db import Base, Entity, Money, Rate, TenantEntity
@@ -11,13 +11,33 @@ from .core.db import Base, Entity, Money, Rate, TenantEntity
 ZERO = Decimal("0.00")
 
 
+class CurrencyRule(Base):
+    __tablename__ = "currency_rules"
+    code: Mapped[str] = mapped_column(String(3), primary_key=True)
+    locale: Mapped[str] = mapped_column(String(16))
+
+
+class EmailChallenge(Base):
+    __tablename__ = "email_challenges"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    challenge: Mapped[str] = mapped_column(String(64), unique=True)
+    digest: Mapped[str] = mapped_column(String(64))
+    sent: Mapped[int]
+    failures: Mapped[int]
+
+
 class Organization(Entity, Base):
+    currency: Mapped[str] = mapped_column(String(3), default="INR", server_default="INR")
     __tablename__ = "organizations"
+    account_type: Mapped[str] = mapped_column(String(16), default="workspace", server_default="workspace")
     name: Mapped[str] = mapped_column(String(120))
 
 
 class User(TenantEntity, Base):
     __tablename__ = "users"
+    email_verified: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    __table_args__ = (Index("uq_users_org_employee", "org_id", "employee_id", unique=True),)
+    employee_id: Mapped[str | None] = mapped_column(String(40))
     email: Mapped[str] = mapped_column(String(254), unique=True)
     full_name: Mapped[str] = mapped_column(String(120))
     password_hash: Mapped[str] = mapped_column(String(100))
@@ -142,7 +162,13 @@ class Installment(TenantEntity, Base):
 
 class Payment(TenantEntity, Base):
     __tablename__ = "payments"
-    __table_args__ = (UniqueConstraint("org_id", "idempotency_key"), Index("ix_payments_org_date", "org_id", "paid_on"))
+    __table_args__ = (
+        UniqueConstraint("org_id", "idempotency_key"),
+        Index("ix_payments_org_date", "org_id", "paid_on"),
+        # One bank reference per live payment. Reversed payments release theirs.
+        Index("ux_payments_recorded_reference", "org_id", "method", "reference", unique=True,
+              sqlite_where=text("status = 'recorded'"), postgresql_where=text("status = 'recorded'")),
+    )
     customer_id: Mapped[str] = mapped_column(ForeignKey("customers.id"), index=True)
     loan_id: Mapped[str | None] = mapped_column(ForeignKey("loans.id"), index=True)
     card_id: Mapped[str | None] = mapped_column(ForeignKey("cards.id"), index=True)

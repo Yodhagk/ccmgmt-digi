@@ -14,9 +14,7 @@ router = APIRouter(tags=["payments"])
 
 
 def _record(db: Session, p: Principal, target: Loan | Card, body: s.PaymentCreate, key: str) -> dict:
-    payment = calc(payments.record, db, p, target, body.model_dump(), key)
-    db.commit()
-    return dump(payment)
+    return dump(calc(payments.record_and_commit, db, p, target, body.model_dump(), key))
 
 
 @router.post("/loans/{loan_id}/payments", status_code=201)

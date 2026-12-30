@@ -91,7 +91,7 @@ def current_principal(request: Request, db: Session = Depends(get_db)) -> Princi
     except jwt.PyJWTError:
         raise DomainError("Your session has expired. Sign in again.", 401)
     user = db.get(User, claims["sub"])
-    if not user or not user.is_active or user.token_version != claims.get("ver"):
+    if not user or not user.is_active or not user.email_verified or user.token_version != claims.get("ver"):
         raise DomainError("Your session is no longer valid. Sign in again.", 401)
     customer_id = db.scalar(select(Customer.id).where(Customer.user_id == user.id, Customer.org_id == user.org_id))
     return Principal(user, customer_id, permissions_for(user.role))

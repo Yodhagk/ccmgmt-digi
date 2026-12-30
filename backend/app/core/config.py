@@ -12,6 +12,12 @@ class Settings(BaseSettings):
     env: str = "development"
     database_url: str = "sqlite:///./finedge.db"
     jwt_secret: str = DEV_SECRET
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    mail_from: str = ""
+    test_mail_dir: str = ""
     access_token_minutes: int = 30
     cors_origins: list[str] = []
 

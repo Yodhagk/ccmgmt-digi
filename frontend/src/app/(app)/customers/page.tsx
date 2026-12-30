@@ -2,9 +2,10 @@
 
 import { Badge, Form, ghost, Load, Modal, Page, Panel, Table } from "@/components/ui";
 import { api, useApi, useMe, useWrite } from "@/lib/api";
-import { money } from "@/lib/format";
+import { useFormats } from "@/lib/format";
 
 export default function Customers() {
+  const { money, day, locale } = useFormats();
   const me = useMe();
   const query = useApi<any[]>("/customers");
   const create = useWrite((v: Record<string, string>) => api("/customers", v));

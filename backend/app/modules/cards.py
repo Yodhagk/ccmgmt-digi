@@ -21,7 +21,7 @@ from ..core.access import fetch
 from ..core.errors import DomainError, NotFound
 from ..core.security import Principal, audit
 from ..finance import engine
-from ..models import Card, CardProduct, CardStatement, CardTransaction, Customer
+from ..models import Card, CardProduct, CardStatement, CardTransaction, Customer, Organization
 from . import ledger
 
 ZERO = engine.ZERO
@@ -76,12 +76,13 @@ def _csv_safe(value: str) -> str:
 def statement_csv(db: Session, card: Card, statement: CardStatement) -> str:
     out = io.StringIO()
     writer = csv.writer(out)
-    writer.writerow(["date", "type", "description", "category", "amount"])
+    currency = db.get(Organization, card.org_id).currency
+    writer.writerow(["date", "type", "description", "category", "amount", "currency"])
     for t in reversed(transactions(db, card, since=statement.cycle_start)):
         if t.txn_date <= statement.cycle_end:
-            writer.writerow([t.txn_date, t.kind, _csv_safe(t.description), t.category, t.amount])
+            writer.writerow([t.txn_date, t.kind, _csv_safe(t.description), _csv_safe(t.category), t.amount, currency])
     for field in ("opening_balance", "closing_balance", "minimum_due", "due_date"):
-        writer.writerow(["", field, "", "", getattr(statement, field)])
+        writer.writerow(["", field, "", "", getattr(statement, field), currency])
     return out.getvalue()
 
 

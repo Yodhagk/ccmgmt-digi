@@ -42,12 +42,35 @@ Generated from FastAPI and SQLAlchemy. See /docs on the API server for request a
 - `GET /api/v1/audit-logs` Audit Logs
 - `GET /health` Health
 
+## Email verification and denomination
+
+GET /api/v1/currencies returns code and locale from currency_rules. Registration accepts
+currency (default INR) and persists it on organizations. GET /api/v1/auth/me returns currency,
+locale and email_verified. Statement CSV rows include the currency code.
+
+POST /api/v1/auth/register returns a challenge. Login does the same for unverified users.
+POST /api/v1/auth/verify accepts challenge and code as strings. POST /api/v1/auth/resend
+accepts challenge and returns a replacement challenge after a 60-second cooldown.
+Each email_challenges row stores user_id, challenge, digest, sent and failures. Successful
+verification consumes the challenge and creates a session. Browser requests using
+X-Requested-With finedge receive an HttpOnly cookie and an authenticated flag.
+Non-browser clients without this header also receive access_token.
+
+## Account creation
+
+- POST /api/v1/auth/register takes full_name, email and password. Set account_type to individual to create a private customer profile. Omit organization_name and employee_id for this mode.
+- Workspace registration (the default) requires organization_name and creates a separate organization with an administrator. Matching a name or employee ID never grants access to an existing organization.
+- POST /api/v1/users adds staff in the authenticated administrator's organization. Staff IDs are uppercased and generated if omitted. Customers have no employee ID.
+- GET /api/v1/auth/me returns account_type, workspace_name, workspace_id and employee_id alongside the current user's identity. Each email has one login and one organization. An individual profile starts empty and does not import external bank records.
+
 ## Database tables
 
 ### organizations
 
 | Column | Type | Nullable | Key |
 |---|---|---|---|
+| currency | VARCHAR(3) | False |  |
+| account_type | VARCHAR(16) | False |  |
 | name | VARCHAR(120) | False |  |
 | id | VARCHAR(36) | False | PK |
 | created_at | DATETIME | False |  |
@@ -100,6 +123,8 @@ Generated from FastAPI and SQLAlchemy. See /docs on the API server for request a
 
 | Column | Type | Nullable | Key |
 |---|---|---|---|
+| email_verified | BOOLEAN | False |  |
+| employee_id | VARCHAR(40) | True | Unique within org_id |
 | email | VARCHAR(254) | False |  |
 | full_name | VARCHAR(120) | False |  |
 | password_hash | VARCHAR(100) | False |  |

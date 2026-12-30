@@ -1,3 +1,5 @@
+import { readFile, unlink } from "node:fs/promises";
+import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
@@ -105,4 +107,51 @@ test("public preview and workspace entry", async ({ page }) => {
   await accessible(page);
   await page.getByRole("link", { name: /Open workspace/ }).click();
   await expect(page).toHaveURL(/\/login/);
+});
+
+async function verifyRegistration(page: Page, currency: string) {
+  await page.getByLabel("Account currency").selectOption(currency);
+  const response = page.waitForResponse(r => r.url().endsWith("/auth/register"));
+  await page.getByRole("button", { name: "Create account" }).click();
+  const { challenge } = await (await response).json();
+  expect(challenge).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  expect((await page.request.get("/api/v1/dashboard")).status()).toBe(401);
+  const file = path.resolve(__dirname, "../test-results/mail", challenge);
+  const code = await readFile(file, "ascii");
+  await unlink(file);
+  await page.getByLabel("Verification code").fill(code);
+  await page.getByRole("button", { name: "Verify email" }).click();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByText(new RegExp(currency + " ·"))).toBeVisible();
+}
+
+test("register a workspace from the mobile landing page", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.getByRole("link", { name: /Create account/ }).click();
+  await expect(page).toHaveURL(/\/register/);
+  await accessible(page);
+  await page.getByLabel("Organization name").fill("Sample Advisory");
+  await page.getByLabel("Employee ID").fill("OPS-402");
+  await page.getByLabel("Your name").fill("Test Admin");
+  await page.getByLabel("Email").fill(`sample-${Date.now()}@example.com`);
+  await page.getByLabel("Password").fill("SamplePassword42!");
+  await verifyRegistration(page, "USD");
+  await expect(page.getByText(/Sample Advisory.*OPS-402/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+});
+
+test("individual registration opens a private account", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Register individually", { exact: false }).click();
+  await expect(page.getByLabel("Individual", { exact: true })).toBeChecked();
+  await expect(page.getByLabel("Employee ID")).toHaveCount(0);
+  await page.getByLabel("Your name").fill("Sample Member");
+  await page.getByLabel("Email").fill(`member-${Date.now()}@example.com`);
+  await page.getByLabel("Password").fill("SamplePassword42!");
+  await verifyRegistration(page, "EUR");
+  await expect(page.getByText(/Sample Member.*Individual/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Administration" })).toHaveCount(0);
 });

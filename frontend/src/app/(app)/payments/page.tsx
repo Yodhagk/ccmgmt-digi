@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { Badge, Form, Load, Modal, Page, Panel, Table } from "@/components/ui";
 import { api, useApi, useMe, useWrite } from "@/lib/api";
-import { day, money, words } from "@/lib/format";
+import { useFormats, words } from "@/lib/format";
 
 export default function Payments() {
+  const { money, day, locale } = useFormats();
   const me = useMe();
   const query = useApi<any[]>("/payments");
   const reverse = useWrite((v: { id: string; reason: string }) => api(`/payments/${v.id}/reverse`, { reason: v.reason }));

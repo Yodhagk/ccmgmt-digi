@@ -35,6 +35,13 @@ export function useWrite<V>(run: (value: V) => Promise<unknown>) {
 }
 
 export type Me = {
+  currency: string;
+  locale: string;
+  email_verified: boolean;
+  workspace_id: string;
+  workspace_name: string;
+  account_type: "individual" | "workspace";
+  employee_id: string | null;
   id: string;
   email: string;
   full_name: string;

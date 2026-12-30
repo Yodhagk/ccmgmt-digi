@@ -3,7 +3,7 @@ import Providers from "./providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "AINexusOps FinEdge",
+  title: "FinEdge by AINexusOps | Card and loan operations",
   description: "Card and loan management",
 };
 

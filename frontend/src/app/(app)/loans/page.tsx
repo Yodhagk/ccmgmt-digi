@@ -4,9 +4,10 @@ import Link from "next/link";
 import { LoanForm } from "@/components/forms";
 import { Badge, Load, Modal, Page, Panel, Table } from "@/components/ui";
 import { useApi, useMe } from "@/lib/api";
-import { money, words } from "@/lib/format";
+import { useFormats, words } from "@/lib/format";
 
 export default function Loans() {
+  const { money, day, locale } = useFormats();
   const me = useMe();
   const loans = useApi<any[]>("/loans");
   const canApply = me.can("loans:write") || me.can("loans:apply:own");

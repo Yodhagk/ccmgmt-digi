@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { Form, Load, Modal, options, Page, Panel } from "@/components/ui";
 import { api, useApi, useMe, useWrite } from "@/lib/api";
-import { money, today, words } from "@/lib/format";
+import { useFormats, today, words } from "@/lib/format";
 
 export default function Cards() {
+  const { money, day, locale } = useFormats();
   const me = useMe();
   const cards = useApi<any[]>("/cards");
   const products = useApi<any[]>("/card-products", me.can("cards:read"));

@@ -1,4 +1,5 @@
 "use client";
+import Brand from "@/components/brand";
 
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -6,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ghost } from "@/components/ui";
 import { api, useMe } from "@/lib/api";
-import { words } from "@/lib/format";
+import { Formats, makeFormats, words } from "@/lib/format";
 
 /** `need`: show the item if the user holds any of these permissions. */
 const NAV = [
@@ -69,13 +70,14 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   };
 
   return (
+    <Formats.Provider value={makeFormats(me.data.currency, me.data.locale)}>
     <div className="min-h-screen md:flex">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:bg-surface focus:p-3">
         Skip to content
       </a>
       <header className="border-b border-line bg-surface p-3 md:min-h-screen md:border-b-0 md:border-r">
         <div className="flex items-center justify-between gap-3">
-          {open && <span className="font-bold">FinEdge</span>}
+          {open && <Brand />}
           <button type="button" className={ghost} aria-expanded={open} onClick={() => setOpen(!open)}>
             {open ? "Hide menu" : "Menu"}
           </button>
@@ -104,7 +106,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             Jump to… <kbd className="ml-2 text-xs text-muted">Ctrl K</kbd>
           </button>
           <span className="text-sm text-muted">
-            {me.data.full_name} · {words(me.data.role)}
+            {me.data.currency} · {me.data.full_name} · {me.data.account_type === "individual" ? "Individual" : words(me.data.role)}
+            {me.data.employee_id && (
+              <span className="block max-w-xs break-words text-xs">{me.data.workspace_name} · {me.data.employee_id}</span>
+            )}
           </span>
           <label className="text-sm">
             <span className="sr-only">Theme</span>
@@ -159,5 +164,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </ul>
       </dialog>
     </div>
+    </Formats.Provider>
   );
 }

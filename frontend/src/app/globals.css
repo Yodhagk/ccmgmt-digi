@@ -62,3 +62,13 @@ dialog::backdrop {
     transition: none !important;
   }
 }
+
+.finance-sky {
+  background-color: #071729;
+  background-image:
+    linear-gradient(#87d6ff09 1px, transparent 1px),
+    linear-gradient(90deg, #87d6ff09 1px, transparent 1px),
+    radial-gradient(ellipse at 78% 38%, #104a65, transparent 53%);
+  background-size: 48px 48px, 48px 48px, auto;
+}
+.finance-sky :is(a,button):focus-visible { outline-color: #28a4ed; outline-offset: 4px; }

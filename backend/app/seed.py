@@ -32,8 +32,10 @@ def run() -> None:
         db.flush()
         users = {}
         for handle, role in STAFF.items():
-            user = User(org_id=org.id, email=f"{handle}@demo.finedge.example", full_name=f"Demo {handle.title()}",
+            user = User(email_verified=True, org_id=org.id, email=f"{handle}@demo.finedge.example", full_name=f"Demo {handle.title()}",
                         role=role, password_hash=hash_password(PASSWORD))
+            if role != "customer":
+                user.employee_id = "DEMO-" + handle.upper()
             db.add(user)
             users[handle] = user
         db.flush()
