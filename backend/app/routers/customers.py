@@ -7,14 +7,14 @@ from ..core.db import get_db
 from ..core.security import Principal, current_principal, require
 from ..models import Customer
 from ..modules import customers
-from ..serializers import dump
+from ..serializers import dump, dump_rows
 
 router = APIRouter(tags=["customers"])
 
 
 @router.get("/customers")
 def list_customers(p: Principal = Depends(current_principal), db: Session = Depends(get_db)):
-    return [dump(c) for c in db.scalars(scoped(p, Customer, "customers:read").order_by(Customer.full_name))]
+    return dump_rows(db, scoped(p, Customer, "customers:read").order_by(Customer.full_name), Customer)
 
 
 @router.post("/customers", status_code=201)

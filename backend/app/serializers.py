@@ -3,6 +3,9 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from sqlalchemy import Select
+from sqlalchemy.orm import Session
+
 from .finance import engine
 from .models import Card
 
@@ -27,6 +30,12 @@ def dump(obj, *extra: str) -> dict:
     for name in HIDDEN:
         data.pop(name, None)
     return to_json(data)
+
+
+def dump_rows(db: Session, query: Select, model) -> list[dict]:
+    """`dump` for read-only lists: selects the visible columns without building ORM objects."""
+    columns = [c for c in model.__table__.columns if c.key not in HIDDEN]
+    return [to_json(dict(row)) for row in db.execute(query.with_only_columns(*columns)).mappings()]
 
 
 def card_view(card: Card, due: dict | None) -> dict:

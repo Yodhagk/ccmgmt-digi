@@ -31,9 +31,9 @@ def portfolio(db: Session, principal: Principal, customer_id: str | None = None)
 def _dues(db: Session, card_list: list[Card], loan_list: list[Loan], today: date):
     """Next payment per account and the total overdue. Assesses late fees as a side effect."""
     upcoming, overdue = [], ZERO
-    schedules = loans.schedules(db, loan_list)
+    pending = loans.pending_installments(db, loan_list, today)
     for loan in loan_list:
-        rows = schedules.get(loan.id, [])
+        rows = pending.get(loan.id, [])
         loans.assess_late_fees(db, loan, today, rows)
         open_rows = [r for r in rows if r.outstanding > 0]
         overdue += sum((r.outstanding for r in open_rows if r.due_date < today), ZERO)

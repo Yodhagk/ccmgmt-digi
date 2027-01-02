@@ -4,7 +4,7 @@ import Brand from "@/components/brand";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ghost } from "@/components/ui";
 import { api, useMe } from "@/lib/api";
 import { Formats, makeFormats, words } from "@/lib/format";
@@ -54,6 +54,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     if (me.error?.status === 401) router.replace("/login");
   }, [me.error, router]);
 
+  // A new object here re-renders every table on the page, so only rebuild when the settings change.
+  const { currency, locale } = me.data ?? {};
+  const formats = useMemo(() => (currency && locale ? makeFormats(currency, locale) : null), [currency, locale]);
+
   if (me.error && me.error.status !== 401)
     return (
       <p role="alert" className="p-8 text-bad">
@@ -70,7 +74,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <Formats.Provider value={makeFormats(me.data.currency, me.data.locale)}>
+    <Formats.Provider value={formats}>
     <div className="min-h-screen md:flex">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:bg-surface focus:p-3">
         Skip to content
