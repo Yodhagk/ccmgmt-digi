@@ -1,0 +1,12 @@
+# Dev: a mail catcher instead of a real mail server, so any address can be registered and verified.
+# Read the codes at http://<dev-host>:8025
+services:
+  mail:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:8025:8025"]
+  api:
+    depends_on:
+      mail: { condition: service_started }
+  web:
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-3000}:3000"]

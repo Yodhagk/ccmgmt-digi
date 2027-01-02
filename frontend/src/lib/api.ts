@@ -9,11 +9,20 @@ export class ApiError extends Error {
 }
 
 export async function api<T = any>(path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
-  const response = await fetch(`/api/v1${path}`, {
+  return send<T>(path, {
     method: body === undefined ? "GET" : "POST",
-    headers: { "Content-Type": "application/json", "X-Requested-With": "finedge", ...headers },
+    headers: { "Content-Type": "application/json", ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+}
+
+/** Sends a file as the raw request body. */
+export function apiUpload<T = any>(path: string, file: File, headers: Record<string, string> = {}): Promise<T> {
+  return send<T>(path, { method: "POST", headers: { "Content-Type": "application/octet-stream", ...headers }, body: file });
+}
+
+async function send<T>(path: string, init: RequestInit & { headers: Record<string, string> }): Promise<T> {
+  const response = await fetch(`/api/v1${path}`, { ...init, headers: { "X-Requested-With": "finedge", ...init.headers } });
   if (!response.ok) {
     const detail = (await response.json().catch(() => null))?.detail;
     const message = Array.isArray(detail)

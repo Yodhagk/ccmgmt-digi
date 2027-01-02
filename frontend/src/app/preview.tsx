@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 const samples = {
-  Card: ["Available credit", "₹68,000", "Card spending", "₹32,000", "₹8,400", "₹12,600", "₹11,000"],
+  Card: ["Credit before payments", "₹68,000", "Card spending", "₹32,000", "₹8,400", "₹12,600", "₹11,000"],
   Loan: ["Principal remaining", "₹80,000", "Loan payments", "₹18,000", "₹6,000", "₹7,000", "₹5,000"],
 };
 
@@ -13,7 +13,7 @@ export default function Preview() {
   return (
     <section aria-label="Sample monthly report" className="min-w-0 rounded-3xl border border-white/20 bg-[#10263e] p-5 shadow-2xl sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold">Monthly report <span className="block text-sm font-normal text-slate-300">Sample data · June 2026</span></h2>
+        <h2 className="text-lg font-semibold">My monthly overview <span className="block text-sm font-normal text-slate-300">Sample · 18 June 2026 · INR</span></h2>
         <div className="rounded-full bg-slate-950/60 p-1">
           {(["Card", "Loan"] as const).map(name => (
             <button key={name} aria-pressed={view === name} onClick={() => setView(name)}
@@ -36,8 +36,8 @@ export default function Preview() {
           </div>
         </div>
         <table className="w-full text-left text-sm tabular-nums">
-          <thead className="text-slate-300"><tr><th className="pb-3">Client</th><th className="pb-3">Bill</th><th className="pb-3 text-right">Payment</th></tr></thead>
-          <tbody>{["A. Shah","R. Patel","N. Rao"].map((name,i) => {
+          <thead className="text-slate-300"><tr><th className="pb-3">{view === "Card" ? "Card" : "Loan"}</th><th className="pb-3">Bill</th><th className="pb-3 text-right">Payment</th></tr></thead>
+          <tbody>{(view === "Card" ? ["•• 4281","•• 6702","•• 5196"] : ["Auto","Study","Personal"]).map((name,i) => {
             const due = view === "Card" && i === 1;
             return <tr key={name} className="border-t border-white/15">
               <th className="py-3 font-medium">{name}</th><td>{bills[i]}</td>

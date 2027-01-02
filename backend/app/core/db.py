@@ -3,8 +3,9 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Iterator
+from typing import AsyncIterator
 
+import anyio
 from sqlalchemy import BigInteger, DateTime, ForeignKey, String, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 from sqlalchemy.types import TypeDecorator
@@ -58,9 +59,15 @@ class TenantEntity(Entity):
     org_id: Mapped[str] = mapped_column(ForeignKey("organizations.id"), index=True)
 
 
+DB_CONNECTIONS = get_settings().db_connections
+
+
 def make_engine(url: str):
     sqlite = url.startswith("sqlite")
-    engine = create_engine(url, connect_args={"check_same_thread": False} if sqlite else {}, pool_pre_ping=True)
+    # An in-memory SQLite database lives in one connection, so it takes no pool settings.
+    pool = {} if url in {"sqlite://", "sqlite:///:memory:"} else {"pool_size": DB_CONNECTIONS, "max_overflow": 0}
+    engine = create_engine(url, connect_args={"check_same_thread": False} if sqlite else {}, pool_pre_ping=True,
+                           **pool)
     if sqlite:
         @event.listens_for(engine, "connect")
         def _fk(dbapi_connection, _record):
@@ -72,6 +79,19 @@ engine = make_engine(get_settings().database_url)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 
-def get_db() -> Iterator[Session]:
-    with SessionLocal() as session:
-        yield session
+# Requests that may use the database at once. Two connections stay free for work outside get_db (/health).
+request_slots = anyio.Semaphore(DB_CONNECTIONS - 2)
+
+
+async def get_db() -> AsyncIterator[Session]:
+    """One session per request.
+
+    Waiting happens here, on the event loop. A sync dependency let requests wait for a connection while
+    holding every worker thread, so the requests that had connections could never finish and free them.
+    """
+    async with request_slots:
+        session = SessionLocal()
+        try:
+            yield session
+        finally:
+            session.close()

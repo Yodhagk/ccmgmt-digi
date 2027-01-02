@@ -99,6 +99,28 @@ test("customer sees only their own screens on a phone and can freeze a card", as
   await expect(page.getByRole("button", { name: "Unfreeze" })).toBeVisible();
 });
 
+test("regional previews and browser protections", async ({ page }) => {
+  const first = await page.goto("/");
+  const headers = first!.headers();
+  const policy = headers["content-security-policy"];
+  expect(policy).toContain("frame-ancestors 'none'");
+  expect(policy).toContain("form-action 'self'");
+  expect(policy).toContain("object-src 'none'");
+  expect(policy).not.toContain("unsafe-eval");
+  expect(headers["permissions-policy"]).toContain("geolocation=()");
+  const nonce = await page.locator("script").first().evaluate(node => (node as HTMLScriptElement).nonce);
+  expect(nonce).toBeTruthy();
+  expect(policy).toContain(`'nonce-${nonce}'`);
+  const next = await page.reload();
+  expect(next!.headers()["content-security-policy"]).not.toContain(nonce);
+  for (const [region, code] of Object.entries({ EMEA: "EUR", NAM: "CAD", LATAM: "BRL", APAC: "AUD" })) {
+    await page.getByRole("button", { name: region, exact: true }).click();
+    await expect(page.locator("#regions")).toContainText(code + " · Due");
+  }
+  await page.getByRole("link", { name: /Start personal tracking/ }).click();
+  await expect(page.getByLabel("Individual", { exact: true })).toBeChecked();
+});
+
 test("public preview and workspace entry", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("\u20b968,000")).toBeVisible();
@@ -130,7 +152,7 @@ test("register a workspace from the mobile landing page", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
-  await page.getByRole("link", { name: /Create account/ }).click();
+  await page.getByRole("link", { name: /Set up a workspace/ }).click();
   await expect(page).toHaveURL(/\/register/);
   await accessible(page);
   await page.getByLabel("Organization name").fill("Sample Advisory");

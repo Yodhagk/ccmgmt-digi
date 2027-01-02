@@ -1,0 +1,4 @@
+# Shell scripts and server config run on Linux; keep their line endings.
+*.sh text eol=lf
+*.yml text eol=lf
+*.conf text eol=lf
