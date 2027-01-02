@@ -98,6 +98,18 @@ class CardCreate(In):
     opened_on: date
 
 
+class LinkedCardCreate(In):
+    """No field accepts a full card number, expiry or security code."""
+
+    country: str = Field(pattern=r"^[A-Z]{2}$")
+    bank_name: Name
+    nickname: str = Field(min_length=1, max_length=60)
+    network: Literal["visa", "mastercard", "amex", "rupay", "discover", "jcb", "unionpay", "other"]
+    last4: str = Field(pattern=r"^[0-9]{4}$")
+    currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
+    credit_limit: Amount | None = None
+
+
 class CardStatus(In):
     status: Literal["active", "frozen", "closed"]
 

@@ -84,7 +84,7 @@ export default function Account({ register = false, individual = false }: { regi
         <p className="mt-1 text-xs font-semibold tracking-widest text-muted">BY AINEXUSOPS</p>
         <h1 className="mt-6 text-3xl font-bold tracking-tight">{challenge ? "Check your email" : register ? "Create your account" : "Welcome back"}</h1>
         <p className="mt-2 text-sm text-muted">{challenge ? `Enter the six-digit code sent to ${email}. It expires in 10 minutes.` : register ? "Use demo details only. Existing team members should ask their administrator for access." : "Sign in to your FinEdge workspace."}</p>
-        <form onSubmit={submit} className="my-6 grid gap-4 [&_input]:mt-1 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:bg-bg [&_input]:p-3">
+        <form method="post" onSubmit={submit} className="my-6 grid gap-4 [&_input]:mt-1 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:bg-bg [&_input]:p-3">
           {challenge ? <>
             <label>Verification code
               <input key={challenge} name="code" required inputMode="numeric" autoComplete="one-time-code"

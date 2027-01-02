@@ -53,3 +53,9 @@ Terraform, Kubernetes, deployment pipeline, observability, backup and restore; p
 2. MFA / identity provider, user lifecycle.
 3. Documents with sanction letter and NOC.
 4. Scheduled jobs and notifications (due dates, late fees, statements).
+
+## My wallet (added 2026-12-30)
+Done and tested: private per-user cards across 22 countries; CSV and text-PDF statement upload (including
+password-protected); rule-based charges, regular payments and credit limit; dev mail folder.
+Not done: AI/LLM analysis (rules only); scanned-image statements (no OCR); testing against real bank
+statement layouts; combined totals across currencies; PostgreSQL and Docker runs.

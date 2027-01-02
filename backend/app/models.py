@@ -233,3 +233,35 @@ def _refuse(mapper, connection, target):
 for _model in IMMUTABLE:
     event.listen(_model, "before_update", _refuse)
     event.listen(_model, "before_delete", _refuse)
+
+
+class LinkedCard(TenantEntity, Base):
+    """A card a user tracks for themselves, at any bank. Only the last four digits are held."""
+
+    __tablename__ = "linked_cards"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    country: Mapped[str] = mapped_column(String(2))
+    bank_name: Mapped[str] = mapped_column(String(120))
+    bank_scope: Mapped[str] = mapped_column(String(8))
+    nickname: Mapped[str] = mapped_column(String(60))
+    network: Mapped[str] = mapped_column(String(20))
+    last4: Mapped[str] = mapped_column(String(4))
+    currency: Mapped[str] = mapped_column(String(3))
+    credit_limit: Mapped[Decimal | None] = mapped_column(Money)
+
+
+class StatementDocument(TenantEntity, Base):
+    """What was read from an uploaded statement. The file itself is not stored."""
+
+    __tablename__ = "statement_documents"
+    __table_args__ = (UniqueConstraint("card_id", "sha256"),)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    card_id: Mapped[str] = mapped_column(ForeignKey("linked_cards.id"), index=True)
+    filename: Mapped[str] = mapped_column(String(150))
+    sha256: Mapped[str] = mapped_column(String(64))
+    file_type: Mapped[str] = mapped_column(String(3))
+    size: Mapped[int]
+    period_start: Mapped[str] = mapped_column(String(10))
+    period_end: Mapped[str] = mapped_column(String(10))
+    statement_limit: Mapped[Decimal | None] = mapped_column(Money)
+    transactions: Mapped[list] = mapped_column(JSON)

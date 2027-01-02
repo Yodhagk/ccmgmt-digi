@@ -24,6 +24,12 @@ def deliver(email, code, challenge):
         path.mkdir(parents=True, exist_ok=True)
         (path / challenge).write_text(code, encoding="ascii")
         return
+    if cfg.is_dev and cfg.mail_outbox:
+        path = Path(cfg.mail_outbox)
+        path.mkdir(parents=True, exist_ok=True)
+        safe = "".join(c if c.isalnum() or c in "@.-_" else "_" for c in email)
+        (path / f"{safe}.txt").write_text(f"To: {email}\nVerification code: {code}\n", encoding="utf-8")
+        return
     if not cfg.smtp_host or not cfg.mail_from:
         raise DomainError("Email delivery is unavailable. Contact the workspace operator.", 503)
     message = EmailMessage()
@@ -33,7 +39,8 @@ def deliver(email, code, challenge):
                         "Do not share it. If you did not request this, ignore this email.")
     try:
         with smtplib.SMTP(cfg.smtp_host, cfg.smtp_port, timeout=10) as server:
-            server.starttls(context=ssl.create_default_context())
+            if cfg.smtp_starttls:
+                server.starttls(context=ssl.create_default_context())
             if cfg.smtp_user:
                 server.login(cfg.smtp_user, cfg.smtp_password)
             server.send_message(message)

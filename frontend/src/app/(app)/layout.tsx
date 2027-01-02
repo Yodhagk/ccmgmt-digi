@@ -12,6 +12,7 @@ import { Formats, makeFormats, words } from "@/lib/format";
 /** `need`: show the item if the user holds any of these permissions. */
 const NAV = [
   { href: "/overview", label: "Overview" },
+  { href: "/wallet", label: "My wallet" },
   { href: "/cards", label: "Cards", need: ["cards:read", "self:read"] },
   { href: "/loans", label: "Loans", need: ["loans:read", "self:read"] },
   { href: "/transactions", label: "Transactions", need: ["cards:read", "self:read"] },
