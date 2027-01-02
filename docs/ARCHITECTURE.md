@@ -93,11 +93,21 @@ can reach the API.
 
 ## Public entry and application boundary
 
-Serve / as a static Next.js page. A small client component displays synthetic
+Render / dynamically with a fresh script nonce on each document response. A small client component displays synthetic
 card and loan examples. It reads no session or tenant data. /login handles
 registration and sign-in. /overview enters the existing protected route group.
-Keep all authorization in FastAPI. Cache public assets at the CDN and exclude
-authenticated pages and API traffic from shared caches.
+Keep all authorization in FastAPI. Cache versioned static assets at the CDN.
+Exclude HTML, route data and API responses from shared caches. Preserve the
+Content-Security-Policy response header and its matching script nonces.
+The production script policy excludes inline event handlers and eval.
+Inline styles remain available for charts. See the
+[OWASP Secure Headers Project](https://owasp.org/projects/secure-headers-project).
+
+Regional examples are public illustrations. They change neither account currency
+nor data handling. Before launching in a jurisdiction, document applicable
+requirements, hosting and transfer locations, retention, deletion, incident
+response and privacy contacts. Record independent review before making any
+certification, data residency or compliance claim.
 
 The API contract lives at /openapi.json on FastAPI. After POST /api/v1/auth/login,
 GET /api/v1/auth/me identifies the operator. GET /api/v1/cards and GET /api/v1/loans
